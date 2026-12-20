@@ -1,6 +1,6 @@
 import './env.js';
 import { registerOnStartup } from './register.js';
-import { Client, GatewayIntentBits, Events, ActionRowBuilder, ButtonBuilder, ButtonStyle, PermissionFlagsBits, ChannelType, MessageFlags } from 'discord.js';
+import { Client, ActivityType, GatewayIntentBits, Events, ActionRowBuilder, ButtonBuilder, ButtonStyle, PermissionFlagsBits, ChannelType, MessageFlags } from 'discord.js';
 import { load } from './store.js';
 import { info, error as logError, userName, guildName } from './logger.js';
 import { PartyManager } from './party.js';
@@ -12,7 +12,13 @@ if (!process.env.DISCORD_TOKEN) {
   process.exit(1);
 }
 const manager = new PartyManager(await load());
-const client = new Client({ intents: [GatewayIntentBits.Guilds, GatewayIntentBits.GuildVoiceStates] });
+const client = new Client({
+  intents: [GatewayIntentBits.Guilds, GatewayIntentBits.GuildVoiceStates],
+  presence: {
+    status: 'idle',
+    activities: [{ name: 'Custom Status', type: ActivityType.Custom, state: 'ᶻ 𝗓 𐰁' }]
+  }
+});
 client.on(Events.Raw, handleStatusPacket);
 
 function controls(channelId) {
