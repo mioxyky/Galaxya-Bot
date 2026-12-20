@@ -25,6 +25,18 @@ export async function registerCommands(rest, applicationId, guildId, guildName) 
         (error.code ?? error.status ?? 'sans code') + ').', explanation(error));
     }
   }
+  // Retire uniquement les anciennes commandes de partie de cette application.
+  try {
+    const existing = await rest.get(Routes.applicationGuildCommands(applicationId, guildId));
+    for (const command of existing) {
+      if (command.type !== 1 || !['playstart', 'playstop'].includes(command.name)) continue;
+      await rest.delete(Routes.applicationGuildCommand(applicationId, guildId, command.id));
+      info('Ancienne commande /' + command.name + ' supprimée sur « ' + guildName + ' ».');
+    }
+  } catch (error) {
+    success = false;
+    logError('Suppression des anciennes commandes impossible sur « ' + guildName + ' ».', explanation(error));
+  }
   if (success) info('Commandes slash enregistrées sur « ' + guildName + ' ».');
   return success;
 }

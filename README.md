@@ -20,8 +20,7 @@ Les commandes sont enregistrées automatiquement après la connexion à Discord,
 ## Parties
 
 - `/party vocal:Voc1` publie un message avec les boutons de lancement et de fin.
-- `/playstart vocal:Voc1` lance directement une partie.
-- `/playstop vocal:Voc1` termine une partie.
+- `/partystop vocal:Voc1` termine une partie. Utiliser le bouton de /party pour la lancer.
 
 Ces commandes sont réservées aux administrateurs. Plusieurs vocaux peuvent avoir une partie active simultanément. Le bot coupe les micros dans chaque vocal actif et retire ses mutes lorsque les membres quittent ce vocal.
 
@@ -53,3 +52,14 @@ npm test
 ```
 
 Les tests utilisent des réponses Discord simulées. La lecture audio réelle nécessite une connexion au serveur Discord.
+
+## Organisation du code
+
+- `src/index.js` configure le client Discord, sa présence, sa connexion et l’enregistrement des commandes.
+- `src/features.js` branche les fonctionnalités au client.
+- `src/party.js` contient les règles et l’état des parties.
+- `src/party-events.js` traite les commandes, les boutons et les événements des parties.
+- `src/status.js` gère les statuts des salons vocaux.
+- `src/audio.js` gère les sons, leur lecture et les événements audio.
+- `src/command.js` décrit les commandes slash et `src/register.js` les enregistre.
+- `src/store.js`, `src/env.js` et `src/logger.js` gèrent les données, la configuration et les journaux.

@@ -21,6 +21,5 @@ export const commands = [
   new SlashCommandBuilder().setName('stop').setDescription('Arrête le son et quitte le vocal')
     .setDMPermission(false),
   partyCommand('party', 'Prépare les boutons d’une partie'),
-  partyCommand('playstart', 'Lance une partie dans un vocal'),
-  partyCommand('playstop', 'Termine la partie dans un vocal')
+  partyCommand('partystop', 'Termine la partie dans un vocal')
 ];

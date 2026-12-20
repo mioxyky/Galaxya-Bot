@@ -1,6 +1,6 @@
 import { readdir } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
-import { MessageFlags } from 'discord.js';
+import { Events, MessageFlags } from 'discord.js';
 import { joinVoiceChannel, createAudioPlayer, createAudioResource, entersState, VoiceConnectionStatus, AudioPlayerStatus } from '@discordjs/voice';
 import { info, error as logError, userName, guildName, channelName } from './logger.js';
 
@@ -133,4 +133,13 @@ export async function handleAudio(interaction) {
       else if (!interaction.replied) await reply('Impossible de démarrer la lecture.');
     }
   } catch (error) { logError('Commande audio impossible.', error); }
+}
+
+// Branche les commandes audio et les déconnexions vocales.
+export function registerAudioEvents(client) {
+  client.on(Events.VoiceStateUpdate, handleAudioVoiceUpdate);
+  client.on(Events.InteractionCreate, interaction => {
+    if (!isAudioInteraction(interaction)) return;
+    handleAudio(interaction).catch(error => logError('Commande audio impossible.', error));
+  });
 }
