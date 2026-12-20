@@ -1,1 +1,2 @@
-import './src/index.js';
+import './src/env.js';
+await import('./src/index.js');

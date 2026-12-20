@@ -4,8 +4,8 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "start": "node --env-file=.env index.js",
-    "deploy": "node --env-file=.env src/deploy.js",
+    "start": "node index.js",
+    "deploy": "node src/deploy.js",
     "test": "node --test"
   },
   "engines": {

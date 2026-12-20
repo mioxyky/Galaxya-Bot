@@ -1,3 +1,5 @@
+import './env.js';
+import { registerOnStartup } from './register.js';
 import { Client, GatewayIntentBits, Events, ActionRowBuilder, ButtonBuilder, ButtonStyle, PermissionFlagsBits, ChannelType, MessageFlags } from 'discord.js';
 import { load } from './store.js';
 import { info, error as logError, userName, guildName } from './logger.js';
@@ -49,6 +51,7 @@ async function expire(guild) {
 
 client.once(Events.ClientReady, async ready => {
   info('Bot connecté en tant que ' + ready.user.tag + '.');
+  await registerOnStartup(ready).catch(error => logError('Enregistrement automatique impossible.', error));
   for (const guild of ready.guilds.cache.values()) {
     await manager.run(guild.id, () => manager.reconcile(guild)).catch(error => logError('Action impossible.', error));
     await expire(guild).catch(error => logError('Action impossible.', error));

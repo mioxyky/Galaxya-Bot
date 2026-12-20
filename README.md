@@ -4,7 +4,7 @@ Bot JavaScript avec discord.js pour les parties et la lecture de sons.
 
 ## Démarrage
 
-Installer Node.js 24.17 ou plus récent. Renseigner `.env` avec `DISCORD_TOKEN`, `DISCORD_CLIENT_ID` et `DISCORD_GUILD_ID` pour l’application du bot principal. Garder le token privé.
+Installer Node.js 24.17 ou plus récent. Renseigner `.env` ou les variables du panel avec `DISCORD_TOKEN` et, si souhaité, `DISCORD_GUILD_ID` pour limiter les commandes à un serveur. `DISCORD_CLIENT_ID` est facultatif au démarrage. Garder le token privé.
 
 Inviter le bot sur le serveur avec les portées `bot` et `applications.commands`. Prévoir les permissions Voir les salons, Envoyer des messages, Rendre muet les membres, Connexion, Parler, Définir le statut du salon vocal et Gérer les salons si le bot est déconnecté du vocal.
 
@@ -12,11 +12,10 @@ Dans PowerShell, depuis ce dossier
 
 ```powershell
 npm install
-npm run deploy
 npm start
 ```
 
-Relancer `npm run deploy` après une modification des commandes. Le bot doit rester en marche.
+Les commandes sont enregistrées automatiquement après la connexion à Discord, à chaque démarrage. Sans `DISCORD_GUILD_ID`, elles sont enregistrées sur tous les serveurs rejoints par le bot. `npm run deploy` reste disponible en option avec les trois variables Discord. Le bot doit rester en marche. Si Discord refuse l’enregistrement, la console indique la cause disponible et le bot reste connecté.
 
 ## Parties
 
