@@ -1,6 +1,6 @@
 import './env.js';
 import { registerOnStartup } from './register.js';
-import { Client, ActivityType, GatewayIntentBits, Events, ActionRowBuilder, ButtonBuilder, ButtonStyle, PermissionFlagsBits, ChannelType, MessageFlags } from 'discord.js';
+import { Client, GatewayIntentBits, Events, ActionRowBuilder, ButtonBuilder, ButtonStyle, PermissionFlagsBits, ChannelType, MessageFlags } from 'discord.js';
 import { load } from './store.js';
 import { info, error as logError, userName, guildName } from './logger.js';
 import { PartyManager } from './party.js';
@@ -16,7 +16,7 @@ const client = new Client({
   intents: [GatewayIntentBits.Guilds, GatewayIntentBits.GuildVoiceStates],
   presence: {
     status: 'idle',
-    activities: [{ name: 'Custom Status', type: ActivityType.Custom, state: 'ᶻ 𝗓 𐰁' }]
+    activities: []
   }
 });
 client.on(Events.Raw, handleStatusPacket);
