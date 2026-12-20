@@ -7,11 +7,14 @@ import { info, error as logError, userName, guildName, channelName } from './log
 const sessions = new Map();
 const directory = () => resolve(process.env.SOUND_DIRECTORY || 'sound');
 
-export async function listSounds() {
+export async function listSounds(type) {
+  const folder = type === 'music' ? 'music' : type === 'soundboard' ? 'soundboards' : null;
+  if (!folder) return [];
+  const soundDirectory = join(directory(), folder);
   try {
-    const entries = await readdir(directory(), { withFileTypes: true });
+    const entries = await readdir(soundDirectory, { withFileTypes: true });
     return entries.filter(entry => entry.isFile() && /\.mp3$/i.test(entry.name))
-      .map(entry => ({ name: entry.name.slice(0, -4), file: join(directory(), entry.name) }))
+      .map(entry => ({ name: entry.name.slice(0, -4), file: join(soundDirectory, entry.name) }))
       .filter(sound => sound.name.length > 0 && sound.name.length <= 100)
       .sort((a, b) => a.name.localeCompare(b.name, 'fr'));
   } catch (error) {
@@ -50,7 +53,8 @@ export async function handleAudio(interaction) {
       const focused = interaction.options.getFocused(true);
       if (focused.name !== 'son') return await interaction.respond([]);
       const query = String(focused.value).toLocaleLowerCase('fr');
-      const sounds = await listSounds();
+      const type = interaction.options.getString('type');
+      const sounds = await listSounds(type);
       await interaction.respond(sounds.filter(sound => sound.name.toLocaleLowerCase('fr').includes(query))
         .slice(0, 25).map(sound => ({ name: sound.name, value: sound.name })));
     } catch (error) { logError('Liste des sons indisponible.', error); }
@@ -68,12 +72,12 @@ export async function handleAudio(interaction) {
       info('Lecture arrêtée par ' + userName(interaction.user) + ' sur « ' + guildName(guild) + ' ».');
       return await reply('Son arrêté, je quitte le vocal.');
     }
-    if (interaction.options.getChannel('vocal')) return await reply('Choisis soit vocal, soit son.');
     const channel = interaction.member.voice?.channel;
     if (!channel) return await reply('Rejoins un vocal avant de lancer un son.');
-    const sound = (await listSounds()).find(item => item.name === interaction.options.getString('son', true));
+    const type = interaction.options.getString('type', true);
+    const sound = (await listSounds(type)).find(item => item.name === interaction.options.getString('son', true));
     if (!sound) return await reply('Son introuvable. Choisis un MP3 proposé dans /play.');
-    if (sessions.has(id)) return await reply('Un son est déjà en boucle.');
+    if (sessions.has(id)) return await reply('Une lecture est déjà en cours.');
     if (!channel.permissionsFor(guild.members.me)?.has(['Connect', 'Speak'])) {
       return await reply('Il me faut les permissions Connexion et Parler.');
     }
@@ -95,13 +99,21 @@ export async function handleAudio(interaction) {
         try { player.play(createAudioResource(sound.file)); }
         catch (error) { logError('Lecture audio impossible.', error); stopSession(id, session); }
       };
-      player.on(AudioPlayerStatus.Idle, repeat);
+      player.on(AudioPlayerStatus.Idle, () => {
+        if (sessions.get(id) !== session) return;
+        if (type === 'soundboard') {
+          repeat();
+        } else {
+          stopSession(id, session);
+          info('Musique terminée sur « ' + guildName(guild) + ' ».');
+        }
+      });
       player.on('error', error => { logError('Lecture audio interrompue.', error); stopSession(id, session); });
       connection.subscribe(player);
       repeat();
       info('Lecture de « ' + sound.name + ' » lancée par ' + userName(interaction.user) +
         ' dans « ' + channelName(guild, channel.id) + ' » sur « ' + guildName(guild) + ' ».');
-      await interaction.editReply('Lecture en boucle de ' + sound.name + '. Utilise /stop pour arrêter.');
+      await interaction.editReply((type === 'soundboard' ? 'Lecture en boucle de ' : 'Lecture de ') + sound.name + '. Utilise /stop pour arrêter.');
     } catch (error) {
       stopSession(id, session);
       logError('Démarrage audio impossible.', error);

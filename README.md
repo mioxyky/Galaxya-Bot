@@ -32,12 +32,12 @@ Le bot sauvegarde le statut vocal précédent et le restaure à la fin si person
 
 ## Sons
 
-- Rejoindre un vocal et utiliser `/play son:` pour choisir un MP3 proposé en saisie automatique. Le son joue en boucle.
+- Rejoindre un vocal et utiliser `/play type:Music son:` ou `/play type:Soundboard son:`. Choisir le type avant le son pour obtenir les suggestions du bon dossier. Music se joue une fois puis le bot quitte le vocal. Soundboard joue en boucle jusqu’à `/stop`.
 - Utiliser `/stop` pour arrêter la lecture et déconnecter le bot.
 
 Le bot joue un son à la fois par serveur. Les commandes audio sont accessibles aux membres du serveur, comme dans Bot miaou.
 
-`SOUND_DIRECTORY` dans `.env` indique le dossier des MP3. Par défaut, il pointe vers le dossier `sound` à la racine du bot principal. Ajouter un MP3 dans ce dossier pour le rendre disponible. Les fichiers de Bot miaou n’ont pas été déplacés.
+`SOUND_DIRECTORY` dans `.env` indique le dossier des MP3. Par défaut, il pointe vers le dossier `sound` à la racine du bot principal. Ajouter les MP3 dans `sound/music` pour Music ou `sound/soundboards` pour Soundboard. Les MP3 placés directement dans `sound` ne sont pas proposés. Les fichiers de Bot miaou n’ont pas été déplacés.
 
 ## Données et journaux
 

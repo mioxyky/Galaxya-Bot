@@ -10,8 +10,10 @@ function partyCommand(name, description) {
 }
 
 export const commands = [
-  new SlashCommandBuilder().setName('play').setDescription('Joue un son en boucle')
+  new SlashCommandBuilder().setName('play').setDescription('Joue une musique ou un son')
     .setDMPermission(false)
+    .addStringOption(option => option.setName('type').setDescription('Catégorie audio')
+      .setRequired(true).addChoices({ name: 'Music', value: 'music' }, { name: 'Soundboard', value: 'soundboard' }))
     .addStringOption(option => option.setName('son').setDescription('Son à jouer')
       .setRequired(true).setAutocomplete(true)),
   new SlashCommandBuilder().setName('stop').setDescription('Arrête le son et quitte le vocal')
