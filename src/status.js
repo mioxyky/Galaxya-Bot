@@ -1,9 +1,11 @@
 import { Routes } from 'discord.js';
 
 export const PARTY_STATUS = '🎮 En pleine partie';
+// Suit les demandes de statut vocal en attente d’une réponse Discord.
 const pending = new Map();
 
 // Discord transmet les statuts vocaux par CHANNEL_INFO.
+// Récupère le statut du vocal dans la réponse Gateway.
 export function handleStatusPacket(packet) {
   if (packet.t !== 'CHANNEL_INFO') return;
   const request = pending.get(packet.d.guild_id);
@@ -15,6 +17,7 @@ export function handleStatusPacket(packet) {
   else request.resolve(channel.status ?? null);
 }
 
+// Demande le statut actuel avant de le remplacer ou de le restaurer.
 export function getPartyStatus(guild, channelId) {
   if (pending.has(guild.id)) return Promise.reject(new Error('Lecture du statut déjà en cours.'));
   return new Promise((resolve, reject) => {
@@ -33,6 +36,7 @@ export function getPartyStatus(guild, channelId) {
   });
 }
 
+// Modifie le statut du vocal via l’API Discord.
 export async function setPartyStatus(guild, channelId, status) {
   await guild.client.rest.put(Routes.channelVoiceStatus(channelId), {
     body: { status },

@@ -7,11 +7,14 @@ import { PartyManager } from './party.js';
 import { handleStatusPacket } from './status.js';
 import { isAudioInteraction, handleAudio, handleAudioVoiceUpdate } from './audio.js';
 
+// Vérifie la configuration avant de démarrer le bot.
 if (!process.env.DISCORD_TOKEN) {
   logError('Renseigne DISCORD_TOKEN dans .env.');
   process.exit(1);
 }
+// Charge les parties enregistrées pour reprendre leur suivi.
 const manager = new PartyManager(await load());
+// Configure les événements Discord et la présence inactive du bot.
 const client = new Client({
   intents: [GatewayIntentBits.Guilds, GatewayIntentBits.GuildVoiceStates],
   presence: {
@@ -21,6 +24,7 @@ const client = new Client({
 });
 client.on(Events.Raw, handleStatusPacket);
 
+// Crée les boutons de lancement et de fin de partie.
 function controls(channelId) {
   return new ActionRowBuilder().addComponents(
     new ButtonBuilder().setCustomId('play:start:' + channelId).setLabel('Lancer la partie').setStyle(ButtonStyle.Success),
@@ -28,6 +32,7 @@ function controls(channelId) {
   );
 }
 
+// Vérifie les permissions du vocal avant de lancer une partie.
 async function start(guild, channelId, actor) {
   const channel = await guild.channels.fetch(channelId);
   if (!channel || channel.type !== ChannelType.GuildVoice) throw new Error('Salon vocal introuvable.');
@@ -40,12 +45,14 @@ async function start(guild, channelId, actor) {
     (statusSet ? '' : ' Le statut vocal est indisponible.');
 }
 
+// Termine la partie de ce vocal et restaure les micros et le statut suivis.
 async function stop(guild, channelId, actor) {
   const restored = await manager.stop(guild, channelId, actor);
   return 'Partie terminée dans <#' + channelId + '>. Les mutes du bot ont été retirés lorsque possible.' +
     (restored ? '' : ' Vérifie le statut vocal et restaure-le si nécessaire.');
 }
 
+// Remplace les anciens messages expirés et retire leurs boutons.
 async function expire(guild) {
   await manager.run(guild.id, () => manager.expireMessages(guild.id, async (textId, messageId) => {
     const channel = await guild.channels.fetch(textId);
@@ -55,6 +62,7 @@ async function expire(guild) {
   }, guild));
 }
 
+// Au démarrage, enregistre les commandes et reprend le suivi des parties.
 client.once(Events.ClientReady, async ready => {
   info('Bot connecté en tant que ' + ready.user.tag + '.');
   await registerOnStartup(ready).catch(error => logError('Enregistrement automatique impossible.', error));
@@ -62,6 +70,7 @@ client.once(Events.ClientReady, async ready => {
     await manager.run(guild.id, () => manager.reconcile(guild)).catch(error => logError('Action impossible.', error));
     await expire(guild).catch(error => logError('Action impossible.', error));
   }
+  // Vérifie périodiquement si des messages de partie ont expiré.
   const timer = setInterval(() => {
     for (const guild of ready.guilds.cache.values()) {
       if (Object.keys(manager.state.guilds[guild.id]?.messages ?? {}).length) {
@@ -72,12 +81,14 @@ client.once(Events.ClientReady, async ready => {
   timer.unref();
 });
 
+// Réagit aux déplacements vocaux pour ajuster les micros et la lecture.
 client.on(Events.VoiceStateUpdate, (before, after) => {
   handleAudioVoiceUpdate(before, after);
   if (after.member?.user.bot) return;
   manager.run(after.guild.id, () => manager.reconcile(after.guild)).catch(error => logError('Action impossible.', error));
 });
 
+// Dirige les commandes slash et les boutons vers leur traitement.
 client.on(Events.InteractionCreate, async interaction => {
   if (isAudioInteraction(interaction)) {
     await handleAudio(interaction).catch(error => logError('Commande audio impossible.', error));
@@ -100,6 +111,7 @@ client.on(Events.InteractionCreate, async interaction => {
   try {
     info((command ? 'Commande /' + interaction.commandName : 'Bouton ' + interaction.customId.split(':')[1]) +
       ' utilisé par ' + userName(interaction.user) + ' sur « ' + guildName(interaction.guild) + ' ».');
+    // Crée un message de partie avec ses boutons.
     if (command && interaction.commandName === 'party') {
       const channel = interaction.options.getChannel('vocal', true);
       if (channel.type !== ChannelType.GuildVoice) {
@@ -117,6 +129,7 @@ client.on(Events.InteractionCreate, async interaction => {
       });
       return;
     }
+    // Réserve une réponse privée pendant le lancement ou l’arrêt.
     await interaction.deferReply({ flags: MessageFlags.Ephemeral });
     await manager.run(interaction.guildId, async () => {
       if (command) {
@@ -145,4 +158,5 @@ client.on(Events.InteractionCreate, async interaction => {
   }
 });
 
+// Connecte le bot à Discord avec le token configuré.
 await client.login(process.env.DISCORD_TOKEN);

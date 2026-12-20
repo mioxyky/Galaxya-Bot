@@ -2,6 +2,7 @@ import { Routes } from 'discord.js';
 import { commands } from './command.js';
 import { info, warn, error as logError } from './logger.js';
 
+// Traduit les erreurs courantes d’enregistrement en indications utiles.
 function explanation(error) {
   if (error.code === 50001) return 'Accès refusé. Vérifie que le bot est installé sur ce serveur avec applications.commands.';
   if (error.code === 50013) return 'Permissions insuffisantes pour enregistrer les commandes.';
@@ -28,6 +29,7 @@ export async function registerCommands(rest, applicationId, guildId, guildName) 
   return success;
 }
 
+// Choisit les serveurs et l’application à utiliser au démarrage.
 export async function registerOnStartup(client) {
   const applicationId = client.application?.id ?? client.user.id;
   const configuredApp = process.env.DISCORD_CLIENT_ID?.trim();

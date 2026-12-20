@@ -4,9 +4,11 @@ import { MessageFlags } from 'discord.js';
 import { joinVoiceChannel, createAudioPlayer, createAudioResource, entersState, VoiceConnectionStatus, AudioPlayerStatus } from '@discordjs/voice';
 import { info, error as logError, userName, guildName, channelName } from './logger.js';
 
+// Mémorise la lecture active sur chaque serveur.
 const sessions = new Map();
 const directory = () => resolve(process.env.SOUND_DIRECTORY || 'sound');
 
+// Liste les MP3 du dossier correspondant à Music ou Soundboard.
 export async function listSounds(type) {
   const folder = type === 'music' ? 'music' : type === 'soundboard' ? 'soundboards' : null;
   if (!folder) return [];
@@ -23,6 +25,7 @@ export async function listSounds(type) {
   }
 }
 
+// Arrête le lecteur et libère la connexion vocale.
 function stopSession(guildId, session) {
   if (sessions.get(guildId) !== session) return;
   sessions.delete(guildId);
@@ -32,6 +35,7 @@ function stopSession(guildId, session) {
   }
 }
 
+// Nettoie la lecture si le bot est déconnecté du vocal.
 export function handleAudioVoiceUpdate(before, after) {
   if (after.id !== after.client.user?.id || !before.channelId || after.channelId) return;
   const session = sessions.get(after.guild.id);
@@ -41,13 +45,16 @@ export function handleAudioVoiceUpdate(before, after) {
   }
 }
 
+// Repère les interactions qui concernent les commandes audio.
 export function isAudioInteraction(interaction) {
   return (interaction.isAutocomplete() && interaction.commandName === 'play') ||
     (interaction.isChatInputCommand() && (interaction.commandName === 'stop' ||
       (interaction.commandName === 'play' && interaction.options.getString('son') !== null)));
 }
 
+// Gère la recherche de sons, le lancement et l’arrêt de la lecture.
 export async function handleAudio(interaction) {
+  // Propose les noms de fichiers pendant la saisie de /play.
   if (interaction.isAutocomplete()) {
     try {
       const focused = interaction.options.getFocused(true);
@@ -65,6 +72,7 @@ export async function handleAudio(interaction) {
   const guild = interaction.guild;
   const id = guild.id;
   try {
+    // La commande /stop termine la lecture et déconnecte le bot.
     if (interaction.commandName === 'stop') {
       const session = sessions.get(id);
       if (!session) return await reply('Aucun son en cours.');
@@ -72,6 +80,7 @@ export async function handleAudio(interaction) {
       info('Lecture arrêtée par ' + userName(interaction.user) + ' sur « ' + guildName(guild) + ' ».');
       return await reply('Son arrêté, je quitte le vocal.');
     }
+    // Le bot rejoint le vocal du membre qui lance /play.
     const channel = interaction.member.voice?.channel;
     if (!channel) return await reply('Rejoins un vocal avant de lancer un son.');
     const type = interaction.options.getString('type', true);
@@ -81,6 +90,7 @@ export async function handleAudio(interaction) {
     if (!channel.permissionsFor(guild.members.me)?.has(['Connect', 'Speak'])) {
       return await reply('Il me faut les permissions Connexion et Parler.');
     }
+    // Réserve la lecture pour éviter deux connexions simultanées sur le serveur.
     const session = {};
     sessions.set(id, session);
     try {
@@ -93,12 +103,14 @@ export async function handleAudio(interaction) {
       connection.on(VoiceConnectionStatus.Destroyed, () => stopSession(id, session));
       await entersState(connection, VoiceConnectionStatus.Ready, 20000);
       if (sessions.get(id) !== session) return await interaction.editReply('Lecture arrêtée.');
+      // Prépare le lecteur et recrée une ressource à chaque répétition.
       const player = session.player = createAudioPlayer();
       const repeat = () => {
         if (sessions.get(id) !== session) return;
         try { player.play(createAudioResource(sound.file)); }
         catch (error) { logError('Lecture audio impossible.', error); stopSession(id, session); }
       };
+      // À la fin du fichier, les soundboards repartent et la musique s’arrête.
       player.on(AudioPlayerStatus.Idle, () => {
         if (sessions.get(id) !== session) return;
         if (type === 'soundboard') {

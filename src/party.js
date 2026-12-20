@@ -2,8 +2,10 @@ import { save } from './store.js';
 import { info, error as logError, userName, guildName, channelName } from './logger.js';
 import { PARTY_STATUS, setPartyStatus, getPartyStatus } from './status.js';
 
+// Durée de validité d’un message sans partie active, en millisecondes.
 export const MESSAGE_LIFETIME = 120000;
 
+// Adapte les anciennes données au format qui gère plusieurs vocaux.
 export function migrateState(old) {
   if (old.version === 2) return old;
   const guilds = {};
@@ -17,6 +19,7 @@ export function migrateState(old) {
   return { version: 2, guilds };
 }
 
+// Gère les parties, les micros et les messages pour chaque serveur.
 export class PartyManager {
   constructor(state, persist = save, now = Date.now) {
     this.state = migrateState(state);
@@ -25,6 +28,7 @@ export class PartyManager {
     this.queues = new Map();
   }
 
+  // Exécute les actions dans l’ordre pour éviter les conflits sur un serveur.
   run(guildId, task) {
     const previous = this.queues.get(guildId) ?? Promise.resolve();
     const current = previous.catch(() => {}).then(task);
@@ -35,6 +39,7 @@ export class PartyManager {
     return current;
   }
 
+  // Crée les données du serveur si elles n’existent pas encore.
   guild(id) {
     return this.state.guilds[id] ??= { parties: {}, messages: {} };
   }
@@ -43,6 +48,7 @@ export class PartyManager {
     return Boolean(this.state.guilds[guildId]?.parties[channelId]?.active);
   }
 
+  // Enregistre un message et sa date d’expiration éventuelle.
   async registerMessage(guildId, messageId, textId, voiceId, discordGuild) {
     const guild = this.guild(guildId);
     guild.messages[messageId] = {
@@ -52,6 +58,7 @@ export class PartyManager {
     info('Message de partie créé pour « ' + channelName(discordGuild, voiceId) + ' » sur « ' + guildName(discordGuild) + ' ».');
   }
 
+  // Suspend ou réinitialise le délai des messages associés au vocal.
   async updateMessages(guildId, voiceId, active) {
     for (const message of Object.values(this.guild(guildId).messages)) {
       if (message.voiceId === voiceId && (message.expiresAt === null || message.expiresAt > this.now())) {
@@ -60,12 +67,14 @@ export class PartyManager {
     }
   }
 
+  // Vérifie qu’un bouton appartient à un message encore valide.
   messageValid(guildId, messageId, voiceId) {
     const message = this.state.guilds[guildId]?.messages[messageId];
     return Boolean(message && message.voiceId === voiceId &&
       (message.expiresAt === null || message.expiresAt > this.now()));
   }
 
+  // Lance une partie dans un vocal et sauvegarde son statut précédent.
   async start(guild, channelId, actor) {
     const data = this.guild(guild.id);
     const existing = data.parties[channelId];
@@ -96,6 +105,7 @@ export class PartyManager {
     }
   }
 
+  // Termine la partie, restaure le statut et relance le délai des messages.
   async stop(guild, channelId, actor) {
     const data = this.guild(guild.id);
     const party = data.parties[channelId];
@@ -121,6 +131,7 @@ export class PartyManager {
     return restored;
   }
 
+  // Synchronise les mutes du bot avec les membres présents dans les vocaux.
   async reconcile(guild) {
     const data = this.state.guilds[guild.id];
     if (!data) return;
@@ -148,6 +159,7 @@ export class PartyManager {
       }
     }
     if (changed) await this.persist(this.state);
+    // Coupe le micro des membres qui viennent d’arriver dans un vocal actif.
     for (const voice of guild.voiceStates.cache.values()) {
       if (!voice.channelId || !voice.member || voice.member.user.bot) continue;
       const party = data.parties[voice.channelId];
@@ -177,6 +189,7 @@ export class PartyManager {
     }
   }
 
+  // Traite les messages dont le délai est écoulé.
   async expireMessages(guildId, deleteMessage, discordGuild) {
     const data = this.state.guilds[guildId];
     if (!data) return;

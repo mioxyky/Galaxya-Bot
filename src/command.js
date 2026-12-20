@@ -1,5 +1,6 @@
 import { SlashCommandBuilder, ChannelType, PermissionFlagsBits } from 'discord.js';
 
+// Construit les commandes de partie réservées aux administrateurs.
 function partyCommand(name, description) {
   return new SlashCommandBuilder().setName(name).setDescription(description)
     .setDefaultMemberPermissions(PermissionFlagsBits.Administrator)
@@ -9,6 +10,7 @@ function partyCommand(name, description) {
       .addChannelTypes(ChannelType.GuildVoice).setRequired(true));
 }
 
+// Définit les commandes slash et leurs options pour Discord.
 export const commands = [
   new SlashCommandBuilder().setName('play').setDescription('Joue une musique ou un son')
     .setDMPermission(false)
